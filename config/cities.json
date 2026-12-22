@@ -13,36 +13,86 @@
   "bronze_table_path": "data/bronze/air_quality",
   "silver_table_path": "data/silver/air_quality",
   "quarantine_table_path": "data/silver/quarantine",
+  "gold_base_path": "data/gold",
   "request": {
     "timeout_seconds": 30,
     "max_retries": 3,
     "backoff_seconds": 2
   },
+  "pollutants": [
+    {
+      "pollutant_key": 1,
+      "pollutant_code": "pm2_5",
+      "silver_column": "pm2_5_ugm3",
+      "pollutant_name": "Fine Particulate Matter (PM2.5)",
+      "unit": "ug/m3",
+      "category": "Particulate"
+    },
+    {
+      "pollutant_key": 2,
+      "pollutant_code": "pm10",
+      "silver_column": "pm10_ugm3",
+      "pollutant_name": "Coarse Particulate Matter (PM10)",
+      "unit": "ug/m3",
+      "category": "Particulate"
+    },
+    {
+      "pollutant_key": 3,
+      "pollutant_code": "no2",
+      "silver_column": "no2_ugm3",
+      "pollutant_name": "Nitrogen Dioxide (NO2)",
+      "unit": "ug/m3",
+      "category": "Gas"
+    },
+    {
+      "pollutant_key": 4,
+      "pollutant_code": "o3",
+      "silver_column": "o3_ugm3",
+      "pollutant_name": "Ozone (O3)",
+      "unit": "ug/m3",
+      "category": "Gas"
+    }
+  ],
   "cities": [
     {
       "name": "Kolkata",
+      "state": "West Bengal",
+      "region": "East",
       "latitude": 22.5726,
-      "longitude": 88.3639
+      "longitude": 88.3639,
+      "monitoring_priority": "High"
     },
     {
       "name": "Delhi",
+      "state": "Delhi",
+      "region": "North",
       "latitude": 28.6139,
-      "longitude": 77.209
+      "longitude": 77.209,
+      "monitoring_priority": "Critical"
     },
     {
       "name": "Mumbai",
+      "state": "Maharashtra",
+      "region": "West",
       "latitude": 19.076,
-      "longitude": 72.8777
+      "longitude": 72.8777,
+      "monitoring_priority": "High"
     },
     {
       "name": "Bengaluru",
+      "state": "Karnataka",
+      "region": "South",
       "latitude": 12.9716,
-      "longitude": 77.5946
+      "longitude": 77.5946,
+      "monitoring_priority": "Medium"
     },
     {
       "name": "Chennai",
+      "state": "Tamil Nadu",
+      "region": "South",
       "latitude": 13.0827,
-      "longitude": 80.2707
+      "longitude": 80.2707,
+      "monitoring_priority": "Medium"
     }
   ]
 }
