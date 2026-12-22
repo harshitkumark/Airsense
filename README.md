@@ -18,7 +18,7 @@ flowchart LR
     Quarantine --> SQL
     Gold --> Dashboard["Streamlit Dashboard<br/>dashboard/app.py<br/>(deltalake + Altair)"]
     Gold --> DuckDB["In-Memory DuckDB<br/>(read-only, Gold only)"]
-    Docs["Official Guidelines<br/>docs/guidelines/*<br/>(user-supplied PDF/MD/TXT)"] --> RAG["TF-IDF RAG Retriever<br/>src/ai_assistant.py"]
+    Docs["Guideline Summaries<br/>docs/guidelines/*<br/>(WHO 2021 + CPCB NAAQS)"] --> RAG["TF-IDF RAG Retriever<br/>src/ai_assistant.py"]
     User["User Question"] --> AI["AI Assistant Chat Tab<br/>(Gemini API via env var)"]
     AI --> DuckDB
     RAG --> AI
@@ -45,8 +45,9 @@ airsense/
 ├── config/
 │   └── cities.json               # City coords, monitoring priority (SCD2), pollutants, paths
 ├── dashboard/
-│   └── app.py                    # Streamlit app (Dashboard + AI Assistant tabs)
-├── data/                         # Local Delta tables, last-run JSON & eval report (Git-ignored)
+│   ├── app.py                    # Streamlit app (Dashboard + AI Assistant tabs)
+│   └── requirements.txt          # Lightweight deps for Streamlit Community Cloud
+├── data/                         # Delta table snapshot (bronze, silver, gold, last-run JSON)
 ├── docs/
 │   ├── demo_script.md            # 2-minute walkthrough script
 │   ├── interview_qa.md           # 20 interview questions grounded in the actual code
@@ -54,7 +55,9 @@ airsense/
 │   ├── sql_explanations.md       # Line-by-line guide for all 9 SQL queries
 │   ├── star_schema.md            # Gold star schema Mermaid ER diagram & SCD2 notes
 │   └── guidelines/
-│       └── README.md             # Drop official PDF/MD/TXT air quality docs here for RAG
+│       ├── README.md             # Instructions to add extra PDF/MD/TXT guideline docs
+│       ├── who_2021_guidelines.md
+│       └── cpcb_india_naaqs_aqi.md
 ├── sql/
 │   ├── analytics.sql             # 5 Spark SQL analytics queries
 │   └── reconciliation.sql        # 4 Bronze/Silver/Quarantine/Gold audit queries
@@ -150,7 +153,7 @@ airsense/
    export GEMINI_MODEL="gemini-3.8-flash"
    ```
 
-   Drop official air quality guideline files (`.pdf`, `.md`, `.txt`) into `docs/guidelines/` to enable cited RAG answers. To measure live accuracy across all 30 questions:
+   Verified summary docs for WHO (2021) and CPCB India (2009 NAAQS & AQI) are already included in `docs/guidelines/`. You can drop additional official `.pdf`, `.md`, or `.txt` files there anytime. To measure live accuracy across all 30 questions:
 
    ```bash
    python src/eval_ai_assistant.py
@@ -256,7 +259,7 @@ No screenshots are committed yet. After running `streamlit run dashboard/app.py`
 - **~90-day API window:** The standard Open-Meteo Air Quality endpoint only retains roughly 90 days of history on the free tier.
 - **Partial edge days:** The first backfill day (`2026-09-23` starting `23:00` IST) and the latest partial day (`2026-12-23` at `00:00` IST) contain only 1 hour, which slightly shifts unweighted averages of daily averages (visible in the dashboard's `100.5 µg/m³` Delhi average vs. the hourly average `97.64 µg/m³`).
 - **Single-node local execution:** Runs on `local[*]` Spark with local disk storage (`data/`); `cron` skips jobs when a laptop sleeps.
-- **AI evaluation & RAG pending user inputs:** No `GEMINI_API_KEY` is configured and no official guideline PDFs/docs have been placed in `docs/guidelines/` yet, so live LLM accuracy across the 30-question suite has **not** been measured yet (`NOT RUN`).
+- **Live 30-question AI evaluation pending:** Live LLM accuracy across the 30-question suite has **not** been measured yet (`NOT RUN`) to avoid exhausting Gemini free-tier quota during setup; run `python src/eval_ai_assistant.py` when ready.
 - **SQL validator uses regex, not a full AST parser:** It blocks DDL/DML, comments, stacked queries, schema prefixes, and non-Gold tables, but a full SQL AST parser (like `sqlglot`) would harden edge cases further in production.
 
 ## Future Work
@@ -265,7 +268,7 @@ No screenshots are committed yet. After running `streamlit run dashboard/app.py`
 - **Full orchestration & CI:** run `run_pipeline.py` on Airflow, Dagster, or GitHub Actions with Slack/email alerts and automated `pytest` CI checks.
 - **Weight daily averages** by `hourly_readings` (or exclude partial edge days with `< 18` hours) in headline KPIs.
 - **Delta table maintenance:** schedule `OPTIMIZE`, `ZORDER`, and `VACUUM` as history grows, and partition if data scales beyond single-node sizes.
-- **Complete live AI evaluation:** supply official WHO/CPCB PDFs in `docs/guidelines/`, configure `GEMINI_API_KEY`, run `python src/eval_ai_assistant.py`, and upgrade RAG to hybrid/embedding search if document count grows.
+- **Complete live AI evaluation:** run `python src/eval_ai_assistant.py` with a Gemini key (or paid quota) to record the 30-question accuracy score, and upgrade RAG to hybrid/embedding search if document count grows.
 - **SQL AST validation:** replace the regex-based validator with `sqlglot` AST inspection plus DuckDB read-only sandboxing.
 - **Containerize & deploy:** package with Docker and move Delta storage to S3/ADLS/GCS with proper authentication.
 
