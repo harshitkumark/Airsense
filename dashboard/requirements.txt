@@ -1,0 +1,10 @@
+# Lightweight dependencies for deploying dashboard/app.py on Streamlit Community Cloud
+# (excludes PySpark, delta-spark, and pytest because the UI reads Delta tables via deltalake)
+streamlit>=1.50,<2
+deltalake>=1.7,<2
+duckdb>=1.2
+pandas>=2.2
+pyarrow>=16.0
+altair>=5.0
+requests>=2.31
+pypdf>=5.0
