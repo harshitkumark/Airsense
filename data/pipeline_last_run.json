@@ -1,0 +1,66 @@
+{
+  "status": "SUCCESS",
+  "started_at_utc": "2026-12-22T19:23:26.202391+00:00",
+  "finished_at_utc": "2026-12-22T19:24:15.525547+00:00",
+  "total_duration_seconds": 49.32,
+  "steps": [
+    {
+      "step": "bronze_ingestion",
+      "status": "PASS",
+      "duration_seconds": 11.24,
+      "metrics": {
+        "rows_appended": 40
+      }
+    },
+    {
+      "step": "silver_cleaning",
+      "status": "PASS",
+      "duration_seconds": 10.2,
+      "metrics": {
+        "rows_read": 10880,
+        "duplicates_dropped": 70,
+        "rows_valid": 10810,
+        "silver_inserted": 5,
+        "silver_updated": 35,
+        "rows_rejected": 0,
+        "quarantine_inserted": 0,
+        "missing_hours": 0,
+        "silver_total": 10810
+      }
+    },
+    {
+      "step": "gold_star_schema",
+      "status": "PASS",
+      "duration_seconds": 17.19,
+      "metrics": {
+        "silver_rows": 10810,
+        "dim_date_rows": 92,
+        "dim_time_rows": 24,
+        "dim_city_rows": 5,
+        "dim_city_scd2_inserted": 0,
+        "dim_city_scd2_expired": 0,
+        "dim_pollutant_rows": 4,
+        "fact_rows": 43240,
+        "fact_inserted": 20,
+        "fact_updated": 140,
+        "integrity": {
+          "null_fk_rows": 0,
+          "orphan_date_keys": 0,
+          "orphan_time_keys": 0,
+          "orphan_city_keys": 0,
+          "orphan_pollutant_keys": 0,
+          "duplicate_fact_keys": 0,
+          "row_count_mismatch": 0
+        }
+      }
+    },
+    {
+      "step": "sql_reconciliation",
+      "status": "PASS",
+      "duration_seconds": 5.66,
+      "metrics": {
+        "checks_passed": 4
+      }
+    }
+  ]
+}
