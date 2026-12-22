@@ -2,3 +2,4 @@
 pyspark==4.3.0
 delta-spark==4.5.0
 requests==2.34.2
+pytest==9.2.0

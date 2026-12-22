@@ -254,7 +254,10 @@ def parse_city_rows(
     return rows, excluded_future
 
 
-def ingest_bronze(config_path: Path = DEFAULT_CONFIG_PATH) -> int:
+def ingest_bronze(
+    config_path: Path = DEFAULT_CONFIG_PATH,
+    spark: SparkSession | None = None,
+) -> int:
     """Fetch Open-Meteo data for all configured cities and append to Bronze Delta."""
     config = load_config(config_path)
     tz_name = config["timezone"]
@@ -267,7 +270,9 @@ def ingest_bronze(config_path: Path = DEFAULT_CONFIG_PATH) -> int:
     now_hour_local = now_local.replace(minute=0, second=0, microsecond=0)
     ingestion_time = datetime.now(timezone.utc)
 
-    spark = get_spark_session("AirSense-Bronze-Ingestion")
+    owns_spark = spark is None
+    if spark is None:
+        spark = get_spark_session("AirSense-Bronze-Ingestion")
     try:
         latest_by_city = get_latest_times_by_city(spark, bronze_path, tz)
         run_mode = "incremental" if latest_by_city else "initial_backfill"
@@ -344,7 +349,8 @@ def ingest_bronze(config_path: Path = DEFAULT_CONFIG_PATH) -> int:
         return len(all_rows)
 
     finally:
-        spark.stop()
+        if owns_spark:
+            spark.stop()
 
 
 if __name__ == "__main__":
