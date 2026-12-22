@@ -218,7 +218,15 @@ def execute_gold_sql(
 
 def _tokenize(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9_.]+", text.lower())
-    return [w for w in words if len(w) > 1 and w not in STOPWORDS]
+    result = []
+    for w in words:
+        if len(w) <= 1 or w in STOPWORDS:
+            continue
+        # Basic plural folding so "guidelines" matches "guideline".
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        result.append(w)
+    return result
 
 
 def _chunk_text(text: str, chunk_size: int = 600, overlap: int = 100) -> list[str]:

@@ -133,32 +133,49 @@ def load_gold_dataset(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFram
 
 def render_ai_assistant_tab() -> None:
     """Render the guarded English-to-SQL + RAG chat box."""
-    st.subheader("AirSense AI Assistant (Gold-Only SQL + Guideline RAG)")
+    st.subheader("AirSense AI Assistant")
+    st.write(
+        "Ask questions in plain English about air quality across **Kolkata, Delhi, Mumbai, "
+        "Bengaluru, and Chennai**, or about **WHO & CPCB** air quality standards."
+    )
     st.caption(
-        f"Powered by Google Gemini (free tier, key read from `GEMINI_API_KEY` env var). "
-        f"Only read-only `SELECT` queries on the 5 Gold tables are allowed (max {MAX_ROWS} rows). "
-        f"Guideline docs are loaded from `docs/guidelines/`."
+        f"Read-only SELECT queries on Gold tables only (max {MAX_ROWS} rows) • "
+        f"Every answer shows the SQL query and any cited guideline sources."
     )
 
     api_key_ready = bool(os.environ.get("GEMINI_API_KEY", "").strip())
     if not api_key_ready:
         st.warning(
-            "**`GEMINI_API_KEY` is not set.** Export it in your terminal before chatting:\n\n"
-            "```bash\nexport GEMINI_API_KEY=\"your_key_from_google_ai_studio\"\n```"
+            "**`GEMINI_API_KEY` is not set.** Export it in your environment or add it in "
+            "Streamlit Cloud Secrets to enable live chat."
         )
 
     guideline_chunks = load_guideline_chunks(DEFAULT_GUIDELINES_DIR)
     if guideline_chunks:
         files = sorted({c["source_file"] for c in guideline_chunks})
-        st.caption(f"Indexed guideline file(s): {', '.join(files)} ({len(guideline_chunks)} chunks)")
+        st.caption(f"Guideline sources indexed: {', '.join(files)} ({len(guideline_chunks)} chunks)")
     else:
         st.info(
             "No guideline documents found in `docs/guidelines/` yet. "
-            "Drop official `.pdf`, `.md`, or `.txt` files there to enable cited RAG answers."
+            "Add `.pdf`, `.md`, or `.txt` files there to enable cited answers."
         )
 
     if "ai_messages" not in st.session_state:
         st.session_state["ai_messages"] = []
+
+    sample_questions = [
+        "Which city had the highest average PM2.5?",
+        "What is the worst hour of the day in Delhi?",
+        "What is the WHO 24-hour guideline for PM2.5?",
+        "What are the CPCB India AQI categories for PM2.5?",
+    ]
+    clicked_question = None
+    if not st.session_state["ai_messages"]:
+        st.markdown("**Try a question:**")
+        cols = st.columns(2)
+        for idx, sq in enumerate(sample_questions):
+            if cols[idx % 2].button(sq, key=f"sample_q_{idx}", disabled=not api_key_ready):
+                clicked_question = sq
 
     for msg in st.session_state["ai_messages"]:
         with st.chat_message(msg["role"]):
@@ -175,17 +192,18 @@ def render_ai_assistant_tab() -> None:
                             f"- **{src['source_file']}** ({src['location']}): {src['text']}"
                         )
 
-    prompt = st.chat_input(
+    typed_prompt = st.chat_input(
         "Ask about air quality (e.g. 'Which city had the highest average PM2.5?')",
         disabled=not api_key_ready,
     )
+    prompt = clicked_question or typed_prompt
     if prompt:
         st.session_state["ai_messages"].append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
-            with st.spinner("Generating guarded SQL and querying Gold tables..."):
+            with st.spinner("Generating SQL and checking guideline sources..."):
                 try:
                     con = load_gold_into_duckdb()
                     try:
@@ -193,8 +211,16 @@ def render_ai_assistant_tab() -> None:
                     finally:
                         con.close()
                 except Exception as exc:
+                    err_text = str(exc)
+                    if "429" in err_text or "Too Many Requests" in err_text:
+                        friendly = (
+                            "Gemini free-tier rate limit reached right now. "
+                            "Please wait a minute and try again."
+                        )
+                    else:
+                        friendly = f"Could not complete that request: {err_text}"
                     resp = {
-                        "answer": f"Error calling AI assistant: {exc}",
+                        "answer": friendly,
                         "sql": None,
                         "result_df": None,
                         "sources": [],
