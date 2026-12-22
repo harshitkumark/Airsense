@@ -1,0 +1,46 @@
+{
+  "api_url": "https://air-quality-api.open-meteo.com/v1/air-quality",
+  "source": "open-meteo-air-quality",
+  "timezone": "Asia/Kolkata",
+  "hourly_variables": [
+    "pm2_5",
+    "pm10",
+    "nitrogen_dioxide",
+    "ozone"
+  ],
+  "initial_load_days": 90,
+  "overlap_hours": 6,
+  "bronze_table_path": "data/bronze/air_quality",
+  "request": {
+    "timeout_seconds": 30,
+    "max_retries": 3,
+    "backoff_seconds": 2
+  },
+  "cities": [
+    {
+      "name": "Kolkata",
+      "latitude": 22.5726,
+      "longitude": 88.3639
+    },
+    {
+      "name": "Delhi",
+      "latitude": 28.6139,
+      "longitude": 77.209
+    },
+    {
+      "name": "Mumbai",
+      "latitude": 19.076,
+      "longitude": 72.8777
+    },
+    {
+      "name": "Bengaluru",
+      "latitude": 12.9716,
+      "longitude": 77.5946
+    },
+    {
+      "name": "Chennai",
+      "latitude": 13.0827,
+      "longitude": 80.2707
+    }
+  ]
+}
