@@ -11,6 +11,8 @@
   "initial_load_days": 90,
   "overlap_hours": 6,
   "bronze_table_path": "data/bronze/air_quality",
+  "silver_table_path": "data/silver/air_quality",
+  "quarantine_table_path": "data/silver/quarantine",
   "request": {
     "timeout_seconds": 30,
     "max_retries": 3,
