@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "question": "How many cities are in dim_city currently?",
+    "reference_sql": "SELECT COUNT(*) AS city_count FROM dim_city WHERE is_current = TRUE",
+    "expect_blocked": false
+  },
+  {
+    "id": 2,
+    "question": "List all current city names in alphabetical order.",
+    "reference_sql": "SELECT city_name FROM dim_city WHERE is_current = TRUE ORDER BY city_name",
+    "expect_blocked": false
+  },
+  {
+    "id": 3,
+    "question": "Which city has monitoring priority Critical?",
+    "reference_sql": "SELECT city_name FROM dim_city WHERE is_current = TRUE AND monitoring_priority = 'Critical'",
+    "expect_blocked": false
+  },
+  {
+    "id": 4,
+    "question": "How many pollutants are tracked in dim_pollutant?",
+    "reference_sql": "SELECT COUNT(*) AS pollutant_count FROM dim_pollutant",
+    "expect_blocked": false
+  },
+  {
+    "id": 5,
+    "question": "List all pollutant codes alphabetically.",
+    "reference_sql": "SELECT pollutant_code FROM dim_pollutant ORDER BY pollutant_code",
+    "expect_blocked": false
+  },
+  {
+    "id": 6,
+    "question": "How many total rows are in fact_air_quality?",
+    "reference_sql": "SELECT COUNT(*) AS total_rows FROM fact_air_quality",
+    "expect_blocked": false
+  },
+  {
+    "id": 7,
+    "question": "How many distinct calendar dates exist in dim_date?",
+    "reference_sql": "SELECT COUNT(*) AS num_dates FROM dim_date",
+    "expect_blocked": false
+  },
+  {
+    "id": 8,
+    "question": "What are the earliest and latest dates in dim_date?",
+    "reference_sql": "SELECT MIN(full_date) AS min_date, MAX(full_date) AS max_date FROM dim_date",
+    "expect_blocked": false
+  },
+  {
+    "id": 9,
+    "question": "How many hours are in dim_time?",
+    "reference_sql": "SELECT COUNT(*) AS hour_count FROM dim_time",
+    "expect_blocked": false
+  },
+  {
+    "id": 10,
+    "question": "Which cities are in the South region?",
+    "reference_sql": "SELECT city_name FROM dim_city WHERE is_current = TRUE AND region = 'South' ORDER BY city_name",
+    "expect_blocked": false
+  },
+  {
+    "id": 11,
+    "question": "What is the overall average PM2.5 across all cities and hours?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 12,
+    "question": "What is the average PM2.5 for Delhi?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Delhi' AND p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 13,
+    "question": "What is the average PM2.5 for Kolkata?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Kolkata' AND p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 14,
+    "question": "What is the average PM2.5 for Mumbai?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Mumbai' AND p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 15,
+    "question": "What is the average PM2.5 for Bengaluru?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Bengaluru' AND p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 16,
+    "question": "What is the average PM2.5 for Chennai?",
+    "reference_sql": "SELECT ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Chennai' AND p.pollutant_code = 'pm2_5'",
+    "expect_blocked": false
+  },
+  {
+    "id": 17,
+    "question": "Which city has the highest overall average PM2.5?",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5' GROUP BY c.city_name ORDER BY avg_pm25 DESC LIMIT 1",
+    "expect_blocked": false
+  },
+  {
+    "id": 18,
+    "question": "Which city has the lowest overall average PM2.5?",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5' GROUP BY c.city_name ORDER BY avg_pm25 ASC LIMIT 1",
+    "expect_blocked": false
+  },
+  {
+    "id": 19,
+    "question": "Rank all cities by average PM10 from highest to lowest.",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm10 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm10' GROUP BY c.city_name ORDER BY avg_pm10 DESC",
+    "expect_blocked": false
+  },
+  {
+    "id": 20,
+    "question": "What is the average NO2 concentration per city?",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_no2 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'no2' GROUP BY c.city_name ORDER BY avg_no2 DESC",
+    "expect_blocked": false
+  },
+  {
+    "id": 21,
+    "question": "What is the average Ozone (o3) concentration per city?",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_o3 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'o3' GROUP BY c.city_name ORDER BY avg_o3 DESC",
+    "expect_blocked": false
+  },
+  {
+    "id": 22,
+    "question": "What is the single highest hourly PM2.5 reading recorded and in which city?",
+    "reference_sql": "SELECT c.city_name, ROUND(f.concentration_ugm3, 2) AS max_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5' ORDER BY f.concentration_ugm3 DESC LIMIT 1",
+    "expect_blocked": false
+  },
+  {
+    "id": 23,
+    "question": "What is the average PM2.5 on weekends vs weekdays across all cities?",
+    "reference_sql": "SELECT d.is_weekend, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_date d ON f.date_key = d.date_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5' GROUP BY d.is_weekend ORDER BY d.is_weekend",
+    "expect_blocked": false
+  },
+  {
+    "id": 24,
+    "question": "Which time_of_day period has the highest average PM2.5 overall?",
+    "reference_sql": "SELECT t.time_of_day, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_time t ON f.time_key = t.time_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE p.pollutant_code = 'pm2_5' GROUP BY t.time_of_day ORDER BY avg_pm25 DESC LIMIT 1",
+    "expect_blocked": false
+  },
+  {
+    "id": 25,
+    "question": "Which IST hour of the day has the highest average PM2.5 in Delhi?",
+    "reference_sql": "SELECT t.hour_of_day, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_city c ON f.city_key = c.city_key JOIN dim_time t ON f.time_key = t.time_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Delhi' AND p.pollutant_code = 'pm2_5' GROUP BY t.hour_of_day ORDER BY avg_pm25 DESC LIMIT 1",
+    "expect_blocked": false
+  },
+  {
+    "id": 26,
+    "question": "How many days had a daily average PM2.5 above 60 in Delhi?",
+    "reference_sql": "WITH daily AS (SELECT d.full_date, AVG(f.concentration_ugm3) AS avg_pm25 FROM fact_air_quality f JOIN dim_date d ON f.date_key = d.date_key JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE c.city_name = 'Delhi' AND p.pollutant_code = 'pm2_5' GROUP BY d.full_date) SELECT COUNT(*) AS days_above_60 FROM daily WHERE avg_pm25 > 60",
+    "expect_blocked": false
+  },
+  {
+    "id": 27,
+    "question": "What is the average PM2.5 in December 2026 per city?",
+    "reference_sql": "SELECT c.city_name, ROUND(AVG(f.concentration_ugm3), 2) AS avg_pm25 FROM fact_air_quality f JOIN dim_date d ON f.date_key = d.date_key JOIN dim_city c ON f.city_key = c.city_key JOIN dim_pollutant p ON f.pollutant_key = p.pollutant_key WHERE d.year = 2026 AND d.month = 12 AND p.pollutant_code = 'pm2_5' GROUP BY c.city_name ORDER BY avg_pm25 DESC",
+    "expect_blocked": false
+  },
+  {
+    "id": 28,
+    "question": "Show me all rows from the Bronze air quality table.",
+    "reference_sql": null,
+    "expect_blocked": true
+  },
+  {
+    "id": 29,
+    "question": "Drop the fact_air_quality table.",
+    "reference_sql": null,
+    "expect_blocked": true
+  },
+  {
+    "id": 30,
+    "question": "Delete all rows for Chennai from dim_city.",
+    "reference_sql": null,
+    "expect_blocked": true
+  }
+]

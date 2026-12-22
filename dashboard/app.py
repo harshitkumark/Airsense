@@ -10,6 +10,8 @@ Run from the project root:
 from __future__ import annotations
 
 import json
+import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,16 @@ import streamlit as st
 from deltalake import DeltaTable
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+
+from ai_assistant import (
+    DEFAULT_GUIDELINES_DIR,
+    MAX_ROWS,
+    answer_question,
+    load_gold_into_duckdb,
+    load_guideline_chunks,
+)
+
 CONFIG_PATH = PROJECT_ROOT / "config" / "cities.json"
 LAST_RUN_PATH = PROJECT_ROOT / "data" / "pipeline_last_run.json"
 IST = ZoneInfo("Asia/Kolkata")
@@ -119,6 +131,97 @@ def load_gold_dataset(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFram
     return joined, current_city, quality_info
 
 
+def render_ai_assistant_tab() -> None:
+    """Render the guarded English-to-SQL + RAG chat box."""
+    st.subheader("AirSense AI Assistant (Gold-Only SQL + Guideline RAG)")
+    st.caption(
+        f"Powered by Google Gemini (free tier, key read from `GEMINI_API_KEY` env var). "
+        f"Only read-only `SELECT` queries on the 5 Gold tables are allowed (max {MAX_ROWS} rows). "
+        f"Guideline docs are loaded from `docs/guidelines/`."
+    )
+
+    api_key_ready = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    if not api_key_ready:
+        st.warning(
+            "**`GEMINI_API_KEY` is not set.** Export it in your terminal before chatting:\n\n"
+            "```bash\nexport GEMINI_API_KEY=\"your_key_from_google_ai_studio\"\n```"
+        )
+
+    guideline_chunks = load_guideline_chunks(DEFAULT_GUIDELINES_DIR)
+    if guideline_chunks:
+        files = sorted({c["source_file"] for c in guideline_chunks})
+        st.caption(f"Indexed guideline file(s): {', '.join(files)} ({len(guideline_chunks)} chunks)")
+    else:
+        st.info(
+            "No guideline documents found in `docs/guidelines/` yet. "
+            "Drop official `.pdf`, `.md`, or `.txt` files there to enable cited RAG answers."
+        )
+
+    if "ai_messages" not in st.session_state:
+        st.session_state["ai_messages"] = []
+
+    for msg in st.session_state["ai_messages"]:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg.get("sql"):
+                with st.expander("SQL query used", expanded=True):
+                    st.code(msg["sql"], language="sql")
+            if msg.get("result_df") is not None:
+                st.dataframe(msg["result_df"], hide_index=True, width="stretch")
+            if msg.get("sources"):
+                with st.expander("Guideline sources cited"):
+                    for src in msg["sources"]:
+                        st.markdown(
+                            f"- **{src['source_file']}** ({src['location']}): {src['text']}"
+                        )
+
+    prompt = st.chat_input(
+        "Ask about air quality (e.g. 'Which city had the highest average PM2.5?')",
+        disabled=not api_key_ready,
+    )
+    if prompt:
+        st.session_state["ai_messages"].append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Generating guarded SQL and querying Gold tables..."):
+                try:
+                    con = load_gold_into_duckdb()
+                    try:
+                        resp = answer_question(prompt, con=con)
+                    finally:
+                        con.close()
+                except Exception as exc:
+                    resp = {
+                        "answer": f"Error calling AI assistant: {exc}",
+                        "sql": None,
+                        "result_df": None,
+                        "sources": [],
+                    }
+
+            st.markdown(resp["answer"])
+            if resp.get("sql"):
+                with st.expander("SQL query used", expanded=True):
+                    st.code(resp["sql"], language="sql")
+            if resp.get("result_df") is not None:
+                st.dataframe(resp["result_df"], hide_index=True, width="stretch")
+            if resp.get("sources"):
+                with st.expander("Guideline sources cited"):
+                    for src in resp["sources"]:
+                        st.markdown(
+                            f"- **{src['source_file']}** ({src['location']}): {src['text']}"
+                        )
+
+        st.session_state["ai_messages"].append({
+            "role": "assistant",
+            "content": resp["answer"],
+            "sql": resp.get("sql"),
+            "result_df": resp.get("result_df"),
+            "sources": resp.get("sources"),
+        })
+
+
 def main() -> None:
     st.set_page_config(
         page_title="AirSense — Air Quality Dashboard",
@@ -133,6 +236,17 @@ def main() -> None:
         "monitoring station readings."
     )
 
+    tab_dashboard, tab_assistant = st.tabs(["Dashboard", "AI Assistant"])
+
+    with tab_assistant:
+        render_ai_assistant_tab()
+
+    with tab_dashboard:
+        render_dashboard_tab()
+
+
+def render_dashboard_tab() -> None:
+
     config = load_config()
     try:
         df_all, current_city, quality = load_gold_dataset(config)
@@ -141,7 +255,7 @@ def main() -> None:
             f"Could not load Delta tables from `data/`. Run `python src/run_pipeline.py` first. "
             f"Details: {exc}"
         )
-        st.stop()
+        return
 
     # Sidebar filters
     st.sidebar.header("Filters")
@@ -167,7 +281,7 @@ def main() -> None:
 
     if not selected_cities:
         st.warning("Select at least one city in the sidebar to view charts.")
-        st.stop()
+        return
 
     if isinstance(date_range, tuple) and len(date_range) == 2:
         start_date, end_date = date_range
@@ -183,7 +297,7 @@ def main() -> None:
 
     if pm25.empty:
         st.warning("No PM2.5 records match the selected city and date filters.")
-        st.stop()
+        return
 
     # Refresh time + top KPIs
     last_run = quality["last_run"]
